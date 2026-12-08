@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7c2d12">
+<link rel="manifest" href="manifest.webmanifest">
+<title>મિશન બેકરી – રોજનો હિસાબ</title>
+<style>
+:root{--brown:#7c2d12;--orange:#ea580c;--cream:#fff7ed;--line:#fed7aa;--ink:#292524}
+*{box-sizing:border-box} body{margin:0;background:#fffaf5;color:var(--ink);font-family:system-ui,"Noto Sans Gujarati",sans-serif}
+header{background:linear-gradient(135deg,#7c2d12,#c2410c);color:white;padding:18px 16px;text-align:center}
+header h1{font-size:24px;margin:0 0 4px} header p{margin:0;font-size:13px;opacity:.9}
+main{max-width:720px;margin:auto;padding:14px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 3px 12px #7c2d1210}
+h2{font-size:19px;margin:0 0 12px;color:var(--brown)}
+label{font-weight:700;font-size:15px}
+input[type=date],input[type=number],select{width:100%;font:inherit;border:1px solid #d6d3d1;border-radius:10px;padding:11px;background:white;color:var(--ink)}
+.date-wrap{margin-bottom:12px}
+.items{display:grid;grid-template-columns:1fr 104px;gap:8px 10px;align-items:center}
+.items label{padding:7px 0;border-bottom:1px dashed #eee}
+.items input{min-width:0;text-align:center;font-weight:700}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+button{border:0;border-radius:11px;padding:12px 15px;font:700 15px system-ui,"Noto Sans Gujarati",sans-serif;cursor:pointer}
+.primary{background:var(--brown);color:white;flex:1}.secondary{background:#ffedd5;color:#9a3412;flex:1}.light{background:#f5f5f4;color:#44403c}
+.note{font-size:12px;color:#78716c;margin-top:8px}
+.hidden{display:none!important}
+.monthbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.monthbar button{background:#7c2d12;color:white}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #eee;padding:9px 6px;text-align:right}th:first-child,td:first-child{text-align:left}thead{background:#fff7ed;color:#7c2d12}
+.summary{overflow-x:auto}
+.monthtotal{font-weight:800;color:#7c2d12;background:#fff7ed}
+.record{border:1px solid #eee;border-radius:12px;margin:9px 0;overflow:hidden}
+.record-head{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fff7ed;padding:10px;font-weight:700}
+.record-body{padding:10px;font-size:13px;display:none}
+.record.open .record-body{display:block}
+.record-body p{margin:4px 0}
+.smallbtn{padding:7px 10px;font-size:12px;background:#ffedd5;color:#9a3412}
+.footer{font-size:12px;text-align:center;color:#78716c;padding:15px}
+@media(max-width:380px){.items{grid-template-columns:1fr 88px}.items label{font-size:14px}}
+</style>
+</head>
+<body>
+<header><h1>મિશન બેકરી</h1><p>રોજનો માલ આવક હિસાબ</p></header>
+<main>
+<section class="panel">
+<h2>રોજનો હિસાબ</h2>
+<div class="date-wrap"><label for="entryDate">તારીખ</label><input id="entryDate" type="date"></div>
+<div class="items" id="items"></div>
+<div class="actions">
+<button class="primary" id="saveBtn">Submit / સેવ કરો</button>
+<button class="secondary" id="detailsBtn">વિગત જુઓ</button>
+<button class="light" id="clearBtn">ખાલી કરો</button>
+</div>
+<div class="note">દરેક વસ્તુ સામે આવેલા નંગ લખો. જે વસ્તુ ન આવી હોય તે ખાલી રાખો. એક તારીખનો હિસાબ ફરી ખોલીને સુધારી શકાય છે.</div>
+</section>
+
+<section class="panel hidden" id="detailsPanel">
+<h2>વિગત અને મહિનાનો સરવાળો</h2>
+<div class="monthbar">
+<div><label for="monthPick">મહિનો પસંદ કરો</label><input id="monthPick" type="month"></div>
+<button id="refreshBtn">વિગત બતાવો</button>
+</div>
+<div class="summary" id="monthlySummary" style="margin-top:14px"></div>
+<h2 style="margin-top:18px">તારીખ પ્રમાણે નોંધ</h2>
+<div id="records"></div>
+<div class="actions">
+<button class="secondary" id="backupBtn">બેકઅપ ડાઉનલોડ</button>
+<button class="light" id="restoreBtn">બેકઅપ પાછું લાવો</button>
+<input class="hidden" id="restoreFile" type="file" accept="application/json">
+</div>
+<div class="note">બેકઅપ ફાઇલ મોબાઇલમાં ડાઉનલોડ થશે. તેને Google Driveમાં જાતે અપલોડ કરી સાચવી શકો છો.</div>
+</section>
+</main>
+<div class="footer">તમારો હિસાબ આ મોબાઇલના બ્રાઉઝરમાં સેવ થાય છે.</div>
+<script>
+const products = ["ભાજી પાઉં","દાબેલી પાઉં","મોટા બ્રેડ","નાના બ્રેડ","મીની બ્રેડ","કટલેસ","ગ્રિલ બ્રેડ","બર્ગર","મોટા પિઝા","નાના પિઝા","સ્વીજી પિઝા","સાદા પફ","ચાઈનીઝ પફ","ખારી","ટોસ"];
+const KEY="mission_bakery_daily_v1";
+let data = load();
+const $=id=>document.getElementById(id);
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return {}}}
+function saveData(){localStorage.setItem(KEY,JSON.stringify(data))}
+function today(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+$("entryDate").value=today();
+$("items").innerHTML=products.map((p,i)=>`<label for="p${i}">${p}</label><input id="p${i}" type="number" min="0" step="1" inputmode="numeric" placeholder="નંગ" aria-label="${p} નંગ">`).join("");
+function clearFields(){products.forEach((_,i)=>$("p"+i).value="")}
+function getValues(){let o={};products.forEach((p,i)=>{let v=$("p"+i).value.trim();o[p]=v===""?null:Math.max(0,Math.floor(Number(v)||0))});return o}
+function fillDate(date){$("entryDate").value=date;clearFields();let r=data[date];if(r)products.forEach((p,i)=>{$("p"+i).value=r[p]??""});window.scrollTo({top:0,behavior:"smooth"})}
+$("saveBtn").onclick=()=>{let date=$("entryDate").value;if(!date){alert("કૃપા કરીને તારીખ પસંદ કરો.");return}data[date]=getValues();saveData();alert("હિસાબ સેવ થઈ ગયો.");if(!$("detailsPanel").classList.contains("hidden"))renderDetails()};
+$("clearBtn").onclick=()=>{clearFields();};
+$("detailsBtn").onclick=()=>{$("detailsPanel").classList.toggle("hidden");if(!$("detailsPanel").classList.contains("hidden")){ $("monthPick").value=$("entryDate").value.slice(0,7);renderDetails();}};
+$("refreshBtn").onclick=renderDetails;
+function renderDetails(){
+ const month=$("monthPick").value;let dates=Object.keys(data).filter(d=>!month||d.startsWith(month)).sort();
+ let sums=products.map(p=>dates.reduce((s,d)=>s+(data[d][p]||0),0));
+ let html=`<table><thead><tr><th>વસ્તુ</th><th>કુલ નંગ</th></tr></thead><tbody>`;
+ products.forEach((p,i)=>html+=`<tr><td>${p}</td><td>${sums[i]}</td></tr>`);
+ html+=`<tr class="monthtotal"><td>બધી વસ્તુનો કુલ સરવાળો</td><td>${sums.reduce((a,b)=>a+b,0)}</td></tr></tbody></table>`;
+ $("monthlySummary").innerHTML=dates.length?html:"<p>આ મહિના માટે હજી કોઈ હિસાબ સેવ નથી.</p>";
+ $("records").innerHTML=dates.length?dates.slice().reverse().map(d=>{
+ let total=products.reduce((s,p)=>s+(data[d][p]||0),0);
+ let rows=products.filter(p=>data[d][p]!==null&&data[d][p]!==undefined).map(p=>`<p>${p}: <b>${data[d][p]}</b></p>`).join("");
+ return `<div class="record"><div class="record-head"><span>${formatDate(d)} · કુલ ${total} નંગ</span><button class="smallbtn" onclick="toggleRecord(this)">વિગત</button><button class="smallbtn" onclick="editRecord('${d}')">સુધારો</button></div><div class="record-body">${rows||"<p>કોઈ નંગ દાખલ નથી.</p>"}</div></div>`;
+ }).join(""):"<p>કોઈ નોંધ નથી.</p>";
+}
+function formatDate(d){let [y,m,day]=d.split("-");return `${day}/${m}/${y}`}
+window.toggleRecord=btn=>btn.closest(".record").classList.toggle("open");
+window.editRecord=d=>{fillDate(d);alert("આ તારીખનો હિસાબ ખુલ્યો છે. ફેરફાર કરીને Submit કરો.");};
+$("backupBtn").onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mission_bakery_backup.json";a.click();URL.revokeObjectURL(a.href)};
+$("restoreBtn").onclick=()=>$("restoreFile").click();
+$("restoreFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text());if(!obj||typeof obj!=="object"||Array.isArray(obj))throw 0;data=obj;saveData();renderDetails();alert("બેકઅપ પાછું આવી ગયું.");}catch(err){alert("આ બેકઅપ ફાઇલ યોગ્ય નથી.");}e.target.value=""};
+$("monthPick").value=today().slice(0,7);
+</script>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{})); }</script>
+</body>
+</html>
