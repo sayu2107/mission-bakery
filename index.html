@@ -37,6 +37,17 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 .record-body p{margin:4px 0}
 .smallbtn{padding:7px 10px;font-size:12px;background:#ffedd5;color:#9a3412}
 .footer{font-size:12px;text-align:center;color:#78716c;padding:15px}
+#printHeading{display:none}
+@media print{
+  body{background:#fff;color:#000} header,main>section:not(#detailsPanel),.footer{display:none!important}
+  main{max-width:none;margin:0;padding:0} #detailsPanel{display:block!important;border:0;box-shadow:none;margin:0;padding:0}
+  #detailsPanel h2{color:#000} #printHeading{display:block;text-align:center;margin:0 0 14px;padding:8px;border-bottom:2px solid #333}
+  .monthbar,.actions,.note,.record-head button{display:none!important}
+  .record{break-inside:avoid;border:1px solid #bbb} .record-body{display:block!important}
+  table{font-size:12px} th,td{border:1px solid #bbb;padding:6px} thead{background:#eee!important;color:#000}
+  .monthtotal{background:#eee!important;color:#000}
+  @page{size:A4;margin:12mm}
+}
 @media(max-width:380px){.items{grid-template-columns:1fr 88px}.items label{font-size:14px}}
 </style>
 </head>
@@ -56,6 +67,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 </section>
 
 <section class="panel hidden" id="detailsPanel">
+<div id="printHeading"><h1>મિશન બેકરી</h1><h2>માસિક માલ આવક હિસાબ</h2><div id="printMonth"></div></div>
 <h2>વિગત અને મહિનાનો સરવાળો</h2>
 <div class="monthbar">
 <div><label for="monthPick">મહિનો પસંદ કરો</label><input id="monthPick" type="month"></div>
@@ -65,6 +77,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 <h2 style="margin-top:18px">તારીખ પ્રમાણે નોંધ</h2>
 <div id="records"></div>
 <div class="actions">
+<button class="primary" id="pdfBtn">PDF બનાવો</button>
 <button class="secondary" id="backupBtn">બેકઅપ ડાઉનલોડ</button>
 <button class="light" id="restoreBtn">બેકઅપ પાછું લાવો</button>
 <input class="hidden" id="restoreFile" type="file" accept="application/json">
@@ -91,7 +104,7 @@ $("clearBtn").onclick=()=>{clearFields();};
 $("detailsBtn").onclick=()=>{$("detailsPanel").classList.toggle("hidden");if(!$("detailsPanel").classList.contains("hidden")){ $("monthPick").value=$("entryDate").value.slice(0,7);renderDetails();}};
 $("refreshBtn").onclick=renderDetails;
 function renderDetails(){
- const month=$("monthPick").value;let dates=Object.keys(data).filter(d=>!month||d.startsWith(month)).sort();
+ const month=$("monthPick").value;$("printMonth").textContent=month?`મહિનો: ${month}`:"બધા મહિનાનો હિસાબ";let dates=Object.keys(data).filter(d=>!month||d.startsWith(month)).sort();
  let sums=products.map(p=>dates.reduce((s,d)=>s+(data[d][p]||0),0));
  let html=`<table><thead><tr><th>વસ્તુ</th><th>કુલ નંગ</th></tr></thead><tbody>`;
  products.forEach((p,i)=>html+=`<tr><td>${p}</td><td>${sums[i]}</td></tr>`);
@@ -106,6 +119,7 @@ function renderDetails(){
 function formatDate(d){let [y,m,day]=d.split("-");return `${day}/${m}/${y}`}
 window.toggleRecord=btn=>btn.closest(".record").classList.toggle("open");
 window.editRecord=d=>{fillDate(d);alert("આ તારીખનો હિસાબ ખુલ્યો છે. ફેરફાર કરીને Submit કરો.");};
+$("pdfBtn").onclick=()=>{renderDetails();window.print()};
 $("backupBtn").onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mission_bakery_backup.json";a.click();URL.revokeObjectURL(a.href)};
 $("restoreBtn").onclick=()=>$("restoreFile").click();
 $("restoreFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text());if(!obj||typeof obj!=="object"||Array.isArray(obj))throw 0;data=obj;saveData();renderDetails();alert("બેકઅપ પાછું આવી ગયું.");}catch(err){alert("આ બેકઅપ ફાઇલ યોગ્ય નથી.");}e.target.value=""};
